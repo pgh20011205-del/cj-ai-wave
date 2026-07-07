@@ -1,0 +1,43 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: download-qwen-model
+  namespace: cj-ai-project
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: model-downloader
+        image: curlimages/curl:8.10.1
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+
+          if [ -f /models/data.gguf ]; then
+            echo "Model already exists: /models/data.gguf"
+            ls -lh /models/data.gguf
+            exit 0
+          fi
+
+          curl -L \
+            --fail \
+            --show-error \
+            --progress-bar \
+            "http://10.0.0.250/models/EXAONE-3.5-2.4B-Instruct-Q4_K_M.gguf" \
+            -o /models/data.gguf.tmp
+
+          mv /models/data.gguf.tmp /models/data.gguf
+          chmod 644 /models/data.gguf
+          ls -lh /models/data.gguf
+        volumeMounts:
+        - name: model-volume
+          mountPath: /models
+      volumes:
+      - name: model-volume
+        persistentVolumeClaim:
+          claimName: ai-model-data

@@ -1,0 +1,38 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: open-webui
+  namespace: cj-ai-project
+  labels:
+    app: open-webui
+spec:
+  replicas: 1 -> 10
+  selector:
+    matchLabels:
+      app: open-webui
+  template:
+    metadata:
+      labels:
+        app: open-webui
+    spec:
+      containers:
+      - name: open-webui
+        image: ghcr.io/open-webui/open-webui:main
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: ENABLE_OLLAMA_API
+          value: "False"
+        - name: OPENAI_API_BASE_URLS
+          value: "http://llama-cpp-service:8080/v1"
+        - name: OPENAI_API_KEYS
+          value: "none"
+        volumeMounts:
+        - name: webui-data
+          mountPath: /app/backend/data
+      volumes:
+      - name: webui-data
+        persistentVolumeClaim:
+          claimName: open-webui-data
